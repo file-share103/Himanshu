@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lets Trade — Vendor Data Management</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Theme variables */
+        :root {
+            --bg-grad-start: #667eea;
+            --bg-grad-end: #764ba2;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --header-grad-start: #2c3e50;
+            --header-grad-end: #34495e;
+            --border: #e5e7eb;
+            --muted: #f8f9fa;
+            --muted-2: #fdfdfd;
+            --table-shadow: rgba(0,0,0,0.1);
+            --btn-primary-start: #667eea;
+            --btn-primary-end: #764ba2;
+            --btn-success-start: #56ab2f;
+            --btn-success-end: #a8e6cf;
+            --link: #2563eb;
+            --contact: #16a34a;
+            --brand: #7c3aed;
+        }
+        body.dark {
+            --bg-grad-start: #0b1220;
+            --bg-grad-end: #111827;
+            --card-bg: #0b1220;
+            --text-main: #e5e7eb;
+            --text-sub: #9ca3af;
+            --header-grad-start: #0b1220;
+            --header-grad-end: #111827;
+            --border: #1f2937;
+            --muted: #0f172a;
+            --muted-2: #0b1220;
+            --table-shadow: rgba(0,0,0,0.35);
+            --btn-primary-start: #334155;
+            --btn-primary-end: #1f2937;
+            --btn-success-start: #065f46;
+            --btn-success-end: #064e3b;
+            --link: #60a5fa;
+            --contact: #22c55e;
+            --brand: #8b5cf6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(1200px 600px at 10% 10%, rgba(255,255,255,0.15), transparent 60%),
+                        radial-gradient(1000px 500px at 90% 0%, rgba(255,255,255,0.12), transparent 60%),
+                        linear-gradient(135deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        a { color: var(--link); }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 20px 40px var(--table-shadow);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--header-grad-start) 0%, var(--header-grad-end) 100%);
+            color: white;
+            padding: 20px 30px;
+        }
+        .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .brand {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .brand-mark {
+            width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), #22d3ee);
+            display: grid; place-items: center; color: #fff; font-weight: 800; letter-spacing: 0.5px;
+        }
+        .header h1 { font-size: 1.8rem; font-weight: 600; margin: 0; }
+        .header p { opacity: 0.9; margin: 2px 0 0 0; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .icon-btn { border: 0; padding: 10px 14px; border-radius: 10px; cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); }
+        .icon-btn:hover { background: rgba(255,255,255,0.22); }
+
+        .stats-bar { background: var(--muted); padding: 20px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px; }
+        .stat-item { text-align: center; padding: 10px; }
+        .stat-number { font-size: 2rem; font-weight: bold; color: var(--text-main); display: block; }
+        .stat-label { font-size: 0.9rem; color: var(--text-sub); margin-top: 5px; }
+
+        .controls { padding: 30px; background: var(--muted); border-bottom: 1px solid var(--border); }
+        .search-container { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+        .search-box { flex: 1; min-width: 300px; position: relative; }
+        .search-input {
+            width: 100%; padding: 12px 45px 12px 15px; border: 2px solid var(--border); border-radius: 10px; font-size: 16px; transition: all 0.3s ease; background: var(--card-bg); color: var(--text-main);
+        }
+        .search-input::placeholder { color: var(--text-sub); }
+        .search-input:focus { outline: none; border-color: var(--btn-primary-start); box-shadow: 0 0 0 4px rgba(102,126,234,0.15); }
+        .search-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--text-sub); }
+
+        .filter-container { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+        .filter-select { padding: 12px 15px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; background: var(--card-bg); color: var(--text-main); cursor: pointer; transition: all 0.3s ease; }
+        .filter-select:focus { outline: none; border-color: var(--btn-primary-start); }
+
+        .btn { padding: 12px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .btn-primary { background: linear-gradient(135deg, var(--btn-primary-start) 0%, var(--btn-primary-end) 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .btn-success { background: linear-gradient(135deg, var(--btn-success-start) 0%, var(--btn-success-end) 100%); color: white; }
+        .btn-success:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(86, 171, 47, 0.4); }
+        .btn-secondary { background: #6b7280; color: white; }
+        .btn-secondary:hover { background: #5a6268; transform: translateY(-2px); }
+
+        .table-container { padding: 30px; overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px var(--table-shadow); }
+        .data-table th { background: linear-gradient(135deg, var(--header-grad-start) 0%, var(--header-grad-end) 100%); color: white; padding: 15px 12px; text-align: left; font-weight: 600; font-size: 14px; position: sticky; top: 0; z-index: 10; }
+        .data-table td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: top; color: var(--text-main); }
+        .data-table tbody tr:hover { background: var(--muted); }
+        .data-table tbody tr:nth-child(even) { background: var(--muted-2); }
+        .data-table tbody tr:nth-child(even):hover { background: var(--muted); }
+
+        .contact-cell { font-family: 'Courier New', monospace; font-weight: bold; color: var(--contact); }
+        .email-cell { color: var(--link); word-break: break-all; }
+        .website-link { color: var(--link); text-decoration: none; font-size: 12px; }
+        .website-link:hover { text-decoration: underline; }
+
+        .no-data { text-align: center; padding: 50px; color: var(--text-sub); font-size: 18px; }
+        .loading { text-align: center; padding: 50px; font-size: 18px; color: var(--btn-primary-start); }
+
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 30px; padding: 20px; }
+        .pagination button { padding: 8px 12px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-main); cursor: pointer; border-radius: 8px; transition: all 0.3s ease; }
+        .pagination button:hover:not(:disabled) { background: var(--btn-primary-start); color: white; border-color: var(--btn-primary-start); }
+        .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .pagination .active { background: var(--btn-primary-start); color: white; border-color: var(--btn-primary-start); }
+
+        /* PRO login (Lets Trade) */
+        .auth-wrap {
+            position: relative; max-width: 920px; margin: 48px auto; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center;
+        }
+        .auth-hero {
+            display: none; /* hidden on very small screens */
+        }
+        @media (min-width: 860px) {
+            .auth-hero { display: block; }
+        }
+        .brand-title {
+            display: flex; align-items: center; gap: 14px; color: #fff; margin-bottom: 16px;
+        }
+        .brand-title .mark {
+            width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, var(--brand), #22d3ee);
+            box-shadow: 0 10px 20px rgba(0,0,0,.25), inset 0 0 30px rgba(255,255,255,.25);
+            display: grid; place-items: center; font-weight: 800; letter-spacing: 0.6px; font-size: 14px;
+        }
+        .brand-title h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: 0.3px; }
+        .hero-card {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 20px;
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            color: #fff; padding: 18px 20px; box-shadow: 0 12px 24px rgba(0,0,0,.25);
+        }
+        .hero-points { margin-top: 10px; display: grid; gap: 8px; }
+        .hero-points li { list-style: none; display: flex; align-items: center; gap: 8px; opacity: .95; }
+
+        .login-card {
+            position: relative;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 18px 36px rgba(0,0,0,0.28);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        }
+        body.dark .login-card { background: rgba(17,24,39,0.6); border-color: rgba(255,255,255,0.12); }
+        .login-head {
+            background: linear-gradient(135deg, var(--header-grad-start) 0%, var(--header-grad-end) 100%);
+            color: #fff; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .login-head .title { display: flex; align-items: center; gap: 12px; }
+        .login-head .logo {
+            width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), #22d3ee); display: grid; place-items: center; font-weight: 800; color: #fff;
+        }
+        .login-body { padding: 18px 16px 16px 16px; }
+        .field { display: grid; gap: 6px; margin-bottom: 12px; }
+        .field label { font-size: 13px; color: var(--text-main); }
+        .input-wrap { position: relative; }
+        .input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-sub); }
+        .input { width: 100%; padding: 11px 12px 11px 38px; border: 2px solid var(--border); border-radius: 12px; font-size: 14px; background: var(--card-bg); color: var(--text-main); }
+        .input:focus { outline: none; border-color: var(--btn-primary-start); box-shadow: 0 0 0 4px rgba(102,126,234,0.15); }
+        .login-actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+        .login-msg { margin-top: 10px; color: #ef4444; font-size: 13px; display: none; }
+        .small-note { margin-top: 10px; font-size: 12px; color: var(--text-sub); text-align: center; }
+
+        @media (max-width: 860px) {
+            .auth-wrap { grid-template-columns: 1fr; margin: 28px auto; }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.6rem; }
+            .stats-bar { flex-direction: column; gap: 10px; }
+            .search-container { flex-direction: column; }
+            .search-box { min-width: 100%; }
+            .controls { padding: 20px; }
+            .table-container { padding: 15px; }
+            .data-table { font-size: 12px; }
+            .data-table th, .data-table td { padding: 8px 6px; }
+        }
+        /* Credits footer */
+        .credits { text-align:center; padding: 14px 16px; color: var(--text-sub); font-size: 12px; border-top: 1px solid var(--border); }
+        .credits a { color: var(--link); text-decoration: none; }
+        .credits a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <!-- AUTH SCREEN (Lets Trade) -->
+    <div id="loginScreen" class="auth-wrap">
+        <div class="auth-hero">
+            <div class="brand-title">
+                <div class="mark">LT</div>
+                <h1>Lets Trade</h1>
+            </div>
+            <div class="hero-card">
+                <div style="font-weight:600;font-size:18px"><i class="fas fa-shield-check"></i> Secure Vendor Database</div>
+                <ul class="hero-points">
+                    <li><i class="fas fa-check-circle"></i> Fast search across name, contact, email, website, address</li>
+                    <li><i class="fas fa-check-circle"></i> Smart filters: Contact type, City, Done/Not Done</li>
+                    <li><i class="fas fa-check-circle"></i> Export filtered view to Excel</li>
+                    <li><i class="fas fa-check-circle"></i> Dark mode with persistence</li>
+                </ul>
+            </div>
+        </div>
+        <div class="login-card">
+            <div class="login-head">
+                <div class="title">
+                    <div class="logo">LT</div>
+                    <div>
+                        <div style="font-weight:800; font-size:18px; letter-spacing:.3px">Lets Trade</div>
+                        <div style="opacity:.85; font-size:12px">Sign in to continue</div>
+                    </div>
+                </div>
+                <button id="toggleThemeLogin" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="fas fa-moon"></i></button>
+            </div>
+            <div class="login-body">
+                <div class="field">
+                    <label for="loginUser">Username</label>
+                    <div class="input-wrap">
+                        <i class="fas fa-user input-icon"></i>
+                        <input id="loginUser" class="input" placeholder="Enter username" />
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="loginPass">Password</label>
+                    <div class="input-wrap">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input id="loginPass" class="input" placeholder="Enter password" type="password" />
+                    </div>
+                </div>
+                <div class="login-actions">
+                    <button id="loginBtn" class="btn btn-primary" style="flex:1;justify-content:center"><i class="fas fa-right-to-bracket"></i> Login</button>
+                </div>
+                <div id="loginMsg" class="login-msg">Invalid credentials</div>
+                <div class="small-note">By continuing, you agree to the terms and privacy policy.</div>
+            </div>
+        </div>
+        <div class="credits">Developed by - <strong>Ayushman Misra</strong> • website - <a href="https://ayushman-misraa.github.io/MyPortfolio/" target="_blank" rel="noopener">ayushman-misraa.github.io/MyPortfolio</a></div>
+    </div>
+
+    <!-- APP -->
+    <div class="container" id="appContainer" style="display:none;">
+        <div class="header">
+            <div class="header-top">
+                <div class="brand">
+                    <div class="brand-mark">LT</div>
+                    <div>
+                        <h1>Lets Trade — Vendor Data Management System</h1>
+                        <p>Comprehensive database of vendors, manufacturers, and suppliers</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="themeToggleBtn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="fas fa-moon"></i></button>
+                    <button id="logoutBtn" class="icon-btn" title="Logout" aria-label="Logout"><i class="fas fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-number" id="totalRecords">0</span>
+                <div class="stat-label">Total Records</div>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="withContact">0</span>
+                <div class="stat-label">With Contact</div>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="withEmail">0</span>
+                <div class="stat-label">With Email</div>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="withLocation">0</span>
+                <div class="stat-label">With Address</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search by name, contact, location, email...">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+                <button class="btn btn-primary" id="searchBtn"><i class="fas fa-search"></i> Search</button>
+                <button class="btn btn-secondary" id="clearBtn"><i class="fas fa-times"></i> Clear</button>
+            </div>
+
+            <div class="filter-container">
+                <select class="filter-select" id="contactTypeFilter">
+                    <option value="">All Contact Types</option>
+                    <option value="Mobile">Mobile</option>
+                    <option value="Landline">Landline</option>
+                    <option value="Multiple">Multiple</option>
+                    <option value="Other">Other</option>
+                    <option value="Missing">Missing</option>
+                </select>
+                <select class="filter-select" id="cityFilter">
+                    <option value="">All Cities</option>
+                </select>
+                <select class="filter-select" id="doneFilter">
+                    <option value="">All (Done/Not Done)</option>
+                    <option value="Done">Done</option>
+                    <option value="NotDone">Not Done</option>
+                </select>
+                <button class="btn btn-success" id="downloadBtn"><i class="fas fa-download"></i> Download Excel</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner fa-spin"></i> Loading data...
+            </div>
+            
+            <table class="data-table" id="dataTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th style="width:56px;">Done</th>
+                        <th>Name</th>
+                        <th>Contact</th>
+                        <th>Email</th>
+                        <th>Website</th>
+                        <th>Address</th>
+                        <th style="width:120px;">Contact Type</th>
+                        <th style="width:160px;">City</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+
+            <div class="no-data" id="noData" style="display: none;">
+                <i class="fas fa-search"></i>
+                <p>No records found matching your criteria.</p>
+            </div>
+
+            <div class="pagination" id="pagination" style="display: none;"></div>
+        </div>
+        <div class="credits">Developed by - <strong>Ayushman Misra</strong> • website - <a href="https://ayushman-misraa.github.io/MyPortfolio/" target="_blank" rel="noopener">ayushman-misraa.github.io/MyPortfolio</a></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // Theme persistence
+        const THEME_KEY = 'vendor_theme';
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+        if (savedTheme === 'dark') document.body.classList.add('dark');
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, document.body.classList.contains('dark') ? 'dark' : 'light');
+            updateThemeIcons();
+        }
+        function updateThemeIcons() {
+            const moon1 = document.querySelector('#themeToggleBtn i');
+            const moon2 = document.querySelector('#toggleThemeLogin i');
+            const isDark = document.body.classList.contains('dark');
+            [moon1, moon2].forEach(icon => {
+                if (!icon) return;
+                icon.classList.toggle('fa-moon', !isDark);
+                icon.classList.toggle('fa-sun', isDark);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', updateThemeIcons);
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#themeToggleBtn')) toggleTheme();
+            if (e.target.closest('#toggleThemeLogin')) toggleTheme();
+        });
+
+        // Data/state
+        let allData = [];
+        let workingData = [];
+        let currentPage = 1;
+        const perPage = 50;
+
+        // Checkbox persistence
+        const doneMap = loadDoneMap();
+        function loadDoneMap() { try { return JSON.parse(localStorage.getItem('vendor_done_map') || '{}'); } catch { return {}; } }
+        function saveDoneMap() { localStorage.setItem('vendor_done_map', JSON.stringify(doneMap)); }
+        function rowKey(row) { return `${row.Name || ''}|${row.Address || ''}`; }
+
+        // Login
+        document.getElementById('loginBtn').addEventListener('click', () => {
+            const u = document.getElementById('loginUser').value.trim();
+            const p = document.getElementById('loginPass').value.trim();
+            if (u === 'Himanshu' && p === '7349447157') {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'block';
+                loadData();
+            } else {
+                const msg = document.getElementById('loginMsg');
+                msg.style.display = 'block';
+                msg.textContent = 'Invalid credentials';
+            }
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            document.getElementById('appContainer').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'grid';
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginMsg').style.display = 'none';
+            allData = []; workingData = []; currentPage = 1;
+        });
+
+        // Load CSV data
+        async function loadData() {
+            try {
+                let response = await fetch('fulldataset.csv');
+                if (!response.ok) response = await fetch('DATASET/fulldataset.csv');
+                const csvText = await response.text();
+                allData = parseCSV(csvText);
+                allData = allData.map(r => ({ ...r, _contactType: getContactType(r.Contact), _city: extractCity(r.Address) }));
+                workingData = [...allData];
+
+                updateStats();
+                populateCityFilter(allData);
+                render();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dataTable').style.display = 'table';
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('loading').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error loading data. Please make sure the CSV file is in the same directory.';
+            }
+        }
+
+        // Parse CSV data
+        function parseCSV(csvText) {
+            const lines = csvText.split('\n');
+            if (!lines.length) return [];
+            const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].trim()) {
+                    const values = parseCSVLine(lines[i]);
+                    const row = {};
+                    headers.forEach((header, index) => { row[header] = values[index] || ''; });
+                    data.push(row);
+                }
+            }
+            return data;
+        }
+        function parseCSVLine(line) {
+            const values = []; let current = ''; let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') inQuotes = !inQuotes;
+                else if (char === ',' && !inQuotes) { values.push(current.trim()); current = ''; }
+                else current += char;
+            }
+            values.push(current.trim());
+            return values;
+        }
+
+        // Stats
+        function updateStats() {
+            const totalRecords = allData.length;
+            const hasVal = v => !!(v && v.toString().trim() && v !== 'nan');
+            const withContact = allData.filter(r => hasVal(r.Contact)).length;
+            const withEmail = allData.filter(r => hasVal(r.Email)).length;
+            const withAddress = allData.filter(r => hasVal(r.Address)).length;
+            document.getElementById('totalRecords').textContent = totalRecords;
+            document.getElementById('withContact').textContent = withContact;
+            document.getElementById('withEmail').textContent = withEmail;
+            document.getElementById('withLocation').textContent = withAddress;
+        }
+
+        // Filters
+        function populateCityFilter(rows) {
+            const set = new Set();
+            rows.forEach(r => { const c = (r._city || '').trim(); if (c) set.add(c); });
+            const cities = Array.from(set).sort((a,b) => a.localeCompare(b));
+            const sel = document.getElementById('cityFilter');
+            sel.innerHTML = '<option value="">All Cities</option>' + cities.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+        }
+
+        document.getElementById('searchBtn').addEventListener('click', applySearchAndFilters);
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('contactTypeFilter').value = '';
+            document.getElementById('cityFilter').value = '';
+            document.getElementById('doneFilter').value = '';
+            currentPage = 1; workingData = [...allData]; render();
+        });
+        document.getElementById('searchInput').addEventListener('keypress', e => { if (e.key === 'Enter') applySearchAndFilters(); });
+        document.getElementById('contactTypeFilter').addEventListener('change', applySearchAndFilters);
+        document.getElementById('cityFilter').addEventListener('change', applySearchAndFilters);
+        document.getElementById('doneFilter').addEventListener('change', applySearchAndFilters);
+
+        function applySearchAndFilters() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const fType = document.getElementById('contactTypeFilter').value;
+            const fCity = document.getElementById('cityFilter').value;
+            const fDone = document.getElementById('doneFilter').value; // '', 'Done', 'NotDone'
+
+            const hasQ = r => (`${r.Name||''} ${r.Contact||''} ${r.Email||''} ${r.Website||''} ${r.Address||''}`.toLowerCase().includes(q));
+            workingData = allData.filter(r => {
+                if (q && !hasQ(r)) return false;
+                if (fType && r._contactType !== fType) return false;
+                if (fCity && (r._city || '') !== fCity) return false;
+                const key = rowKey(r); const isDone = !!doneMap[key];
+                if (fDone === 'Done' && !isDone) return false;
+                if (fDone === 'NotDone' && isDone) return false;
+                return true;
+            });
+            currentPage = 1; render();
+        }
+
+        // Display data
+        function render() {
+            const tableBody = document.getElementById('tableBody');
+            const table = document.getElementById('dataTable');
+            const noData = document.getElementById('noData');
+            const pagination = document.getElementById('pagination');
+
+            if (!workingData.length) {
+                table.style.display = 'none';
+                noData.style.display = 'block';
+                pagination.style.display = 'none';
+                return;
+            }
+            table.style.display = 'table';
+            noData.style.display = 'none';
+            tableBody.innerHTML = '';
+
+            const startIndex = (currentPage - 1) * perPage;
+            const endIndex = startIndex + perPage;
+            const pageData = workingData.slice(startIndex, endIndex);
+
+            pageData.forEach(row => {
+                const tr = document.createElement('tr');
+                const key = rowKey(row);
+                const checked = !!doneMap[key];
+                tr.innerHTML = `
+                    <td><input type="checkbox" ${checked ? 'checked' : ''} data-key="${escapeAttr(key)}" /></td>
+                    <td><strong>${escapeHtml(row.Name || '')}</strong></td>
+                    <td class="contact-cell">${makePhoneLinks(row.Contact || '')}</td>
+                    <td class="email-cell">${makeEmailLink(row.Email || '')}</td>
+                    <td>${getWebsiteLink(row.Website || '')}</td>
+                    <td>${escapeHtml(row.Address || '')}</td>
+                    <td>${escapeHtml(row._contactType || '')}</td>
+                    <td>${escapeHtml(row._city || '')}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            tableBody.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const k = e.target.getAttribute('data-key');
+                    if (e.target.checked) doneMap[k] = true; else delete doneMap[k];
+                    saveDoneMap();
+                });
+            });
+
+            displayPagination();
+        }
+
+        function displayPagination() {
+            const totalPages = Math.ceil(workingData.length / perPage);
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) { pagination.style.display = 'none'; return; }
+            pagination.style.display = 'flex';
+            pagination.innerHTML = '';
+
+            const prevBtn = document.createElement('button');
+            prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.onclick = () => { if (currentPage > 1) { currentPage--; render(); } };
+            pagination.appendChild(prevBtn);
+
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+            for (let i = startPage; i <= endPage; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.textContent = i;
+                pageBtn.className = i === currentPage ? 'active' : '';
+                pageBtn.onclick = () => { currentPage = i; render(); };
+                pagination.appendChild(pageBtn);
+            }
+
+            const nextBtn = document.createElement('button');
+            nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+            nextBtn.disabled = currentPage === totalPages;
+            nextBtn.onclick = () => { if (currentPage < totalPages) { currentPage++; render(); } };
+            pagination.appendChild(nextBtn);
+
+            const pageInfo = document.createElement('span');
+            pageInfo.innerHTML = `Page ${currentPage} of ${totalPages} (${workingData.length} records)`;
+            pageInfo.style.marginLeft = '20px';
+            pageInfo.style.color = 'var(--text-sub)';
+            pagination.appendChild(pageInfo);
+        }
+
+        // Download Excel of current filtered view
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const exportRows = workingData.map(r => ({
+                Name: r.Name || '', Contact: r.Contact || '', Email: r.Email || '', Website: r.Website || '', Address: r.Address || '', ContactType: r._contactType || '', City: r._city || '', Done: !!doneMap[rowKey(r)]
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportRows, { header: ['Name','Contact','Email','Website','Address','ContactType','City','Done'] });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Vendors');
+            ws['!cols'] = [ {wch:30},{wch:22},{wch:28},{wch:38},{wch:60},{wch:14},{wch:18},{wch:8} ];
+            XLSX.writeFile(wb, 'fulldataset_filtered.xlsx');
+        });
+
+        // Helpers
+        function makePhoneLinks(contact) {
+            const text = (contact || '').toString();
+            if (!text.trim()) return '';
+            const parts = text.split(/[;,]/).map(x => x.trim()).filter(Boolean);
+            return parts.map(num => {
+                const digits = num.replace(/[^+\d]/g, '');
+                return `<a class="website-link" href="tel:${escapeAttr(digits)}">${escapeHtml(num)}</a>`;
+            }).join('<br/>' );
+        }
+        function makeEmailLink(email) {
+            const e = (email || '').toString().trim();
+            if (!e) return '';
+            return `<a class="website-link" href="mailto:${escapeAttr(e)}">${escapeHtml(e)}</a>`;
+        }
+        function getWebsiteLink(website) {
+            if (!website || website === 'nan' || website.trim() === '') return '';
+            const href = /^(https?:)?\/\//i.test(website) ? website : `https://${website}`;
+            return `<a href="${escapeAttr(href)}" target="_blank" class="website-link">${escapeHtml(website)}</a>`;
+        }
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        function escapeAttr(text) { return (text||'').toString().replace(/"/g, '&quot;'); }
+
+        function getContactType(contact) {
+            const raw = (contact || '').toString().trim();
+            if (!raw) return 'Missing';
+            const parts = raw.split(/[;,]/).map(p => p.trim()).filter(Boolean);
+            if (parts.length > 1) return 'Multiple';
+            const digits = parts[0].replace(/[^0-9]/g, '');
+            if (/^[6-9]\d{9}$/.test(digits)) return 'Mobile';
+            if (/^(0?\d{10,}|\d{11,})$/.test(digits)) return 'Landline';
+            return 'Other';
+        }
+        function extractCity(address) {
+            const text = (address || '').toString();
+            if (!text.trim()) return '';
+            const parts = text.split(',').map(p => p.trim()).filter(Boolean);
+            if (!parts.length) return '';
+            const isPincode = s => /^\d{5,6}$/.test(s);
+            const isStateCode = s => /^[A-Z]{2,3}\.?$/.test(s);
+            for (let i = parts.length - 1; i >= 0; i--) {
+                const token = parts[i].replace(/\.$/, '');
+                if (!isPincode(token) && !isStateCode(token) && !/^\d+$/.test(token) && token.length > 1 && !/India|Gujarat/i.test(token)) {
+                    return token;
+                }
+            }
+            return parts[parts.length - 1];
+        }
+    </script>
+</body>
+</html>
